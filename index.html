@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sundae Enterprise - Leaderboard & Arcade Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght=600;900&display=swap');
+
+        :root {
+            --bg-main: #fcf4e7;
+            --panel-bg: #ffffff;
+            --primary-accent: #ff7096;
+            --secondary-accent: #f4a261;
+            --success-color: #4c9a2a;
+            --danger-color: #f26419;
+            --text-dark: #2b2d42;
+            --text-muted: #8d99ae;
+            --border-radius-lg: 30px;
+            --border-radius-md: 20px;
+            --shadow-md: 0 12px 24px rgba(0,0,0,0.06);
+            --shadow-lg: 0 24px 48px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+            user-select: none;
+        }
+
+        #game-wrapper {
+            width: 1440px;
+            max-width: 100%;
+            height: auto;
+            min-height: 850px;
+            background: #fffdfc;
+            border: 16px solid #ffffff;
+            border-radius: 50px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: visible;
+        }
+
+        /* --- HUD TOP BAR --- */
+        #hud-topbar {
+            height: 110px;
+            background: #ffffff;
+            border-bottom: 4px solid #f7ebe1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            gap: 24px;
+        }
+
+        .hud-card {
+            background: #fffbfa;
+            border: 3px solid #ffb5a7;
+            padding: 14px 28px;
+            border-radius: var(--border-radius-md);
+            font-family: 'Fredoka One', cursive;
+            font-size: 22px;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: inset 0 -4px 0 rgba(255,181,167,0.3);
+        }
+
+        .hud-card span {
+            color: var(--primary-accent);
+        }
+
+        /* --- STATIONS VIEWPORT --- */
+        #station-viewport {
+            flex: 1;
+            position: relative;
+            background: #fffdfb;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .station-pane {
+            display: none;
+            width: 100%;
+            height: auto;
+        }
+
+        .station-pane.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- REGISTER STATION & SIGN DESIGNS --- */
+        .register-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            position: relative;
+        }
+
+        .customer-queue-panel {
+            background: #ffffff;
+            border: 4px solid #f7ebe1;
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-height: 500px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .closed-dark-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(43, 45, 66, 0.85);
+            border-radius: calc(var(--border-radius-lg) - 4px);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 26px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .closed-dark-overlay span {
+            font-size: 70px;
+            margin-bottom: 15px;
+            animation: floatText 2s infinite ease-in-out;
+        }
+
+        .panel-heading {
+            font-family: 'Fredoka One', cursive;
+            font-size: 28px;
+            color: var(--text-dark);
+            text-align: center;
+            margin-bottom: 10px;
+            border-bottom: 4px dashed #f7ebe1;
+            padding-bottom: 14px;
+        }
+
+        .store-door-frame {
+            width: 100%;
+            min-height: 400px;
+            background: linear-gradient(to bottom, #a3b19b, #6b7a63);
+            border: 12px solid #523a28;
+            border-radius: var(--border-radius-lg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.5), var(--shadow-md);
+            position: relative;
+        }
+
+        .interactive-door-sign {
+            width: 240px;
+            height: 140px;
+            border-radius: 15px;
+            border: 6px solid #ffffff;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3), inset 0 0 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka One', cursive;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .interactive-door-sign::before {
+            content: ''; position: absolute; top: -30px; width: 4px; height: 30px; background: #2b2d42; left: 40px;
+        }
+        .interactive-door-sign::after {
+            content: ''; position: absolute; top: -30px; width: 4px; height: 30px; background: #2b2d42; right: 40px;
+        }
+
+        .interactive-door-sign.sign-open { background: #2a9d8f; color: #ffffff; }
+        .interactive-door-sign.sign-closed { background: #e76f51; color: #ffffff; }
+        .interactive-door-sign:active { transform: scale(0.95) rotate(-3deg); }
+
+        .sign-status-text {
+            font-size: 42px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+        }
+
+        .sign-sub-text {
+            font-size: 14px;
+            margin-top: 5px;
+            opacity: 0.9;
+            text-transform: uppercase;
+        }
+
+        .customer-row-card {
+            background: #fffbfa;
+            border: 3px solid #f4a261;
+            border-radius: var(--border-radius-md);
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .customer-info-text {
+            font-family: 'Fredoka One', cursive;
+            font-size: 22px;
+            color: var(--text-dark);
+        }
+
+        .btn-action-primary {
+            font-family: 'Fredoka One', cursive;
+            font-size: 16px;
+            padding: 14px 28px;
+            background: var(--success-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            box-shadow: 0 5px 0 #33691e;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-action-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #33691e;
+        }
+
+        /* --- WORKBENCH ASSEMBLY AREA --- */
+        .counter-grid {
+            display: grid;
+            grid-template-rows: auto auto;
+            gap: 24px;
+        }
+
+        .ticket-rail-strip {
+            display: flex;
+            gap: 24px;
+            min-height: 150px;
+            background: #f9f0e6;
+            padding: 20px;
+            border-radius: var(--border-radius-md);
+            border: 4px dashed #ddcebe;
+            align-items: center;
+            overflow-x: auto;
+        }
+
+        .order-ticket-item {
+            flex-shrink: 0;
+            width: 280px;
+            background: #fffffc;
+            border: 3px solid #ebd89b;
+            border-radius: var(--border-radius-md);
+            padding: 16px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.04);
+        }
+
+        .ticket-header {
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            text-align: center;
+            border-bottom: 2px dashed #ebd89b;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            color: #7c6a21;
+        }
+
+        .ticket-line {
+            font-size: 14px;
+            font-weight: 900;
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ticket-line span:first-child { color: var(--text-muted); }
+        .ticket-line span:last-child { color: var(--primary-accent); font-weight: 900; }
+
+        .assembly-workspace-deck {
+            display: grid;
+            grid-template-columns: 460px 1fr;
+            gap: 40px;
+        }
+
+        .ingredients-rack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .rack-section {
+            background: #ffffff;
+            border: 3px solid #f7ebe1;
+            border-radius: var(--border-radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .rack-section-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: var(--text-dark);
+            text-align: center;
+        }
+
+        .item-selection-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn-ingredient-node {
+            padding: 14px;
+            background: #ffffff;
+            border: 3px solid #ffcad4;
+            border-radius: var(--border-radius-md);
+            font-weight: 900;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            box-shadow: 0 4px 0 #ffcad4;
+        }
+
+        .btn-ingredient-node:hover { background: #ffe5ec; }
+        .btn-ingredient-node:active { transform: translateY(4px); box-shadow: none; }
+        .btn-ingredient-node span.stock-badge { font-size: 12px; color: var(--text-muted); }
+
+        .center-staging-platter {
+            background: #ffffff;
+            border: 4px solid #f7ebe1;
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-md);
+            height: 570px;
+            position: sticky;
+            top: 20px;
+        }
+
+        /* --- CANVAS VEHICLES --- */
+        .visual-dish-container {
+            width: 100%;
+            height: 420px;
+            background: radial-gradient(circle, #ffffff 30%, #f7f0e8 100%);
+            border: 4px solid #f7ebe1;
+            border-radius: var(--border-radius-lg);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 40px;
+            overflow: visible;
+        }
+
+        .sundae-art-vessel-cone {
+            width: 0; height: 0;
+            border-left: 60px solid transparent;
+            border-right: 60px solid transparent;
+            border-top: 150px solid #dca35a;
+            position: relative;
+            z-index: 5;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.15));
+            animation: vesselDrop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .sundae-art-vessel-cone::before {
+            content: ''; position: absolute;
+            top: -150px; left: -60px; width: 120px; height: 150px;
+            background-image: linear-gradient(45deg, #b87d31 25%, transparent 25%), 
+                              linear-gradient(-45deg, #b87d31 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #b87d31 75%),
+                              linear-gradient(-45deg, transparent 75%, #b87d31 75%);
+            background-size: 16px 16px;
+            opacity: 0.35;
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+        }
+
+        .sundae-art-vessel-cup {
+            width: 150px; height: 110px;
+            background: linear-gradient(135deg, rgba(230, 247, 255, 0.6) 0%, rgba(180, 228, 255, 0.4) 100%);
+            border: 4px solid #adf0ff;
+            border-top: 6px solid #e0faff;
+            border-radius: 0 0 45px 45px;
+            position: relative;
+            z-index: 5;
+            box-shadow: 0 12px 20px rgba(0,0,0,0.06), inset -8px -8px 0 rgba(255,255,255,0.4);
+            animation: vesselDrop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .sundae-canvas-stacker {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            width: 100%;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        .sundae-art-scoop {
+            width: 142px; height: 105px;
+            border-radius: 75px 75px 60px 60px;
+            position: relative;
+            margin-bottom: -55px;
+            z-index: 10;
+            box-shadow: inset -12px -12px 0px rgba(0,0,0,0.1), inset 12px 12px 12px rgba(255,255,255,0.45), 0 6px 12px rgba(0,0,0,0.1);
+            transform-origin: bottom center;
+            animation: scoop-drop-bounce 0.45s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        .sundae-art-topping-fudge {
+            position: absolute;
+            top: -2px; left: -2px; width: 146px; height: 50px;
+            background: #3d2314;
+            border-radius: 75px 75px 20px 20px;
+            z-index: 15;
+            clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 85% 90%, 75% 65%, 60% 95%, 45% 60%, 30% 100%, 15% 60%, 0% 85%);
+            filter: drop-shadow(0 3px 2px rgba(0,0,0,0.3));
+            animation: dripSpill 0.6s ease-out forwards;
+        }
+
+        .sundae-art-topping-sprinkles {
+            position: absolute;
+            top: 10px; left: 15px; width: 112px; height: 45px;
+            z-index: 16;
+            background-image: 
+                linear-gradient(45deg, #ff007f 4px, transparent 4px),
+                linear-gradient(135deg, #00f5d4 4px, transparent 4px),
+                linear-gradient(90deg, #ffbe0b 5px, transparent 5px),
+                linear-gradient(45deg, #ffffff 4px, transparent 4px);
+            background-size: 20px 25px;
+            background-position: 0 0, 7px 9px, 14px 4px, 3px 15px;
+            border-radius: 40px 40px 0 0;
+            opacity: 0.95;
+            animation: fadeInSparkle 0.4s ease-out forwards;
+        }
+
+        .sundae-art-topping-cherry {
+            position: absolute;
+            top: -42px; left: 48px; width: 46px; height: 46px;
+            background: radial-gradient(circle at 15px 15px, #ff4d6d, #c9184a 75%);
+            border-radius: 50%;
+            z-index: 30;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15), inset -4px -4px 8px rgba(0,0,0,0.3);
+            transform-origin: bottom center;
+            animation: cherry-drop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.4) forwards;
+        }
+        .sundae-art-topping-cherry::before {
+            content: ''; position: absolute;
+            top: -20px; left: 24px; width: 4px; height: 26px;
+            background: #5c4033; border-radius: 4px;
+            transform: rotate(25deg);
+        }
+
+        /* --- LEADERBOARD INTERFACE --- */
+        .leaderboard-container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 4px solid #f7ebe1;
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: #fffdfc;
+            border: 2px solid #f7ebe1;
+            border-radius: var(--border-radius-md);
+            margin-bottom: 12px;
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .leaderboard-row.rank-1 { background: #fffaf0; border-color: #ffd166; color: #b78a00; }
+        .leaderboard-row.rank-current { border: 3px dashed var(--primary-accent); }
+
+        .rank-badge {
+            font-family: 'Fredoka One', cursive;
+            font-size: 20px;
+            width: 40px;
+        }
+
+        .player-name { flex: 1; margin-left: 15px; }
+        .player-score { font-family: 'Fredoka One', cursive; color: var(--primary-accent); }
+
+        /* --- ALERTS & CONTROLS --- */
+        .username-input-field {
+            width: 100%;
+            max-width: 340px;
+            padding: 14px 20px;
+            font-size: 18px;
+            font-weight: 900;
+            border: 3px solid #ffcad4;
+            border-radius: var(--border-radius-md);
+            text-align: center;
+            color: var(--text-dark);
+            outline: none;
+            margin-bottom: 10px;
+        }
+        .username-input-field:focus { border-color: var(--primary-accent); }
+
+        @keyframes scoop-drop-bounce {
+            0% { transform: translateY(-300px) scale(0.7, 1.4); opacity: 0; }
+            60% { transform: translateY(0) scale(1.2, 0.7); opacity: 1; }
+            80% { transform: translateY(-10px) scale(0.9, 1.1); }
+            100% { transform: translateY(0) scale(1, 1); }
+        }
+        @keyframes cherry-drop {
+            0% { transform: translateY(-200px) scale(0.5); opacity: 0; }
+            70% { transform: translateY(4px) scale(1.2, 0.8); opacity: 1; }
+            100% { transform: translateY(0) scale(1); }
+        }
+        @keyframes dripSpill { 0% { max-height: 0px; opacity: 0; } 100% { max-height: 50px; opacity: 1; } }
+        @keyframes fadeInSparkle { 0% { opacity: 0; transform: scale(0.9); } 100% { opacity: 0.95; transform: scale(1); } }
+        @keyframes vesselDrop { 0% { transform: translateY(-100px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+        @keyframes floatText { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .workspace-control-strip { display: flex; gap: 24px; width: 100%; }
+        .btn-control {
+            flex: 1; font-family: 'Fredoka One', cursive; font-size: 18px;
+            padding: 16px 36px; border: none; border-radius: var(--border-radius-md);
+            cursor: pointer; color: white; text-align: center;
+        }
+        .btn-control.clear { background: var(--danger-color); box-shadow: 0 6px 0 #b23a00; }
+        .btn-control.serve { background: var(--success-color); box-shadow: 0 6px 0 #2d5a18; }
+        .btn-control:active { transform: translateY(4px); box-shadow: none; }
+
+        .office-table-wrapper {
+            background: #ffffff; border: 4px solid #f7ebe1;
+            border-radius: var(--border-radius-lg); padding: 30px; box-shadow: var(--shadow-md);
+            overflow-x: auto;
+        }
+        .ledger-table { width: 100%; border-collapse: separate; border-spacing: 0 16px; }
+        .ledger-table th { font-family: 'Fredoka One', cursive; font-size: 18px; color: var(--text-muted); padding: 0 20px; text-align: left; }
+        .ledger-table td { background: #fffdfc; border-top: 2px solid #f7ebe1; border-bottom: 2px solid #f7ebe1; padding: 20px; font-size: 16px; font-weight: 900; }
+        .ledger-table td:first-child { border-left: 2px solid #f7ebe1; border-radius: var(--border-radius-md) 0 0 var(--border-radius-md); }
+        .ledger-table td:last-child { border-right: 2px solid #f7ebe1; border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; }
+
+        #navigation-footer {
+            height: 100px; background: #ffffff; border-top: 4px solid #f7ebe1;
+            display: flex; justify-content: center; align-items: center; gap: 25px; z-index: 10;
+            margin-top: auto; padding: 0 10px;
+        }
+        .nav-btn {
+            font-family: 'Fredoka One', cursive; font-size: 16px; padding: 14px 25px;
+            background: #ffffff; color: var(--text-dark); border: 3px solid #ffcad4;
+            border-radius: var(--border-radius-md); cursor: pointer; box-shadow: 0 6px 0 #ffcad4;
+        }
+        .nav-btn.active { background: #ff7096; color: white; border-color: #ff7096; box-shadow: 0 2px 0 #c9345e; transform: translateY(4px); }
+
+        #toast-banner {
+            position: absolute; top: 130px; left: 50%; transform: translateX(-50%) translateY(-150px);
+            font-family: 'Fredoka One', cursive; font-size: 24px; padding: 16px 40px;
+            border-radius: 40px; background: white; box-shadow: var(--shadow-lg); z-index: 100;
+            opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid var(--success-color);
+        }
+        #toast-banner.visible { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        .confetti-particle {
+            position: absolute; width: 10px; height: 10px; z-index: 99; border-radius: 2px;
+            animation: fall 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(100px) translateX(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(400px) translateX(var(--x-tweak, 40px)) rotate(360deg); opacity: 0; }
+        }
+
+        #menu-splash-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #fffcf9 0%, #ffcad4 100%);
+            z-index: 200; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    
+    <div id="hud-topbar">
+        <div class="hud-group">
+            <div class="hud-card">Ice Creams Made: <span id="hud-sundaes">0</span></div>
+            <div class="hud-card">Vault Cash: <span id="hud-cash">$150</span></div>
+        </div>
+        <div class="hud-group">
+            <div class="hud-card">Operator: <span id="hud-user-profile">Chef</span></div>
+            <div class="hud-card">Score: <span id="hud-score">0</span></div>
+        </div>
+    </div>
+
+    <div id="station-viewport">
+        <div id="toast-banner">Message Terminal</div>
+
+        <div id="pane-register" class="station-pane active">
+            <div class="register-layout">
+                <div class="customer-queue-panel" id="lobby-queue-panel">
+                    <div class="closed-dark-overlay" id="closed-lobby-overlay">
+                        <span>🌙</span>
+                        RESTAURANT CLOSED<br>
+                        <p style="font-size: 14px; font-family:sans-serif; margin-top:10px; font-weight:600; opacity:0.8;">Flip the sign on the door to open up for business!</p>
+                    </div>
+                    
+                    <h3 class="panel-heading">Waiting Lobby Line</h3>
+                    <div id="lobby-queue-container" class="ingredients-rack" style="box-shadow:none; padding:0;"></div>
+                </div>
+                
+                <div class="store-door-frame">
+                    <div id="shop-door-sign" class="interactive-door-sign sign-open" onclick="GameCoreEngine.toggleRestaurantOpenStatus()">
+                        <div class="sign-status-text" id="sign-text-render">OPEN</div>
+                        <div class="sign-sub-text" id="sign-sub-render">Click to Close</div>
+                    </div>
+                    <p style="color: #fff; font-weight: 900; margin-top: 25px; text-align: center; text-shadow: 1px 1px 4px rgba(0,0,0,0.6); max-width: 320px; font-size: 14px;">
+                        Flip this door sign to open or close the kitchen to incoming patrons!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="pane-counter" class="station-pane">
+            <div class="counter-grid">
+                <div id="active-ticket-rail" class="ticket-rail-strip"></div>
+                
+                <div class="assembly-workspace-deck">
+                    <div class="ingredients-rack">
+                        <div class="rack-section">
+                            <h4 class="rack-section-title">✨ 1. Choose Base Vessel</h4>
+                            <div id="shelf-bases" class="item-selection-grid"></div>
+                        </div>
+                        <div class="rack-section">
+                            <h4 class="rack-section-title">🍓 2. Scoop Flavors</h4>
+                            <div id="shelf-flavors" class="item-selection-grid"></div>
+                        </div>
+                        <div class="rack-section">
+                            <h4 class="rack-section-title">🍫 3. Splash Toppings</h4>
+                            <div id="shelf-toppings" class="item-selection-grid"></div>
+                        </div>
+                    </div>
+
+                    <div class="center-staging-platter">
+                        <div id="visual-dish" class="visual-dish-container">
+                            <div class="sundae-canvas-stacker" id="canvas-stacker-node"></div>
+                        </div>
+                        <div class="workspace-control-strip">
+                            <button class="btn-control clear" onclick="GameCoreEngine.wipePlatter()">Scrap Sundae</button>
+                            <button class="btn-control serve" onclick="GameCoreEngine.submitFinishedOrder()">Serve Order ✨</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="pane-office" class="station-pane">
+            <div class="office-table-wrapper">
+                <h3 class="panel-heading">Inventory Stock Control Terminal</h3>
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Ingredient Item Name</th>
+                            <th>On Shelf Reserves</th>
+                            <th>Lot Size</th>
+                            <th>Procurement Cost</th>
+                            <th>Logistics Orders</th>
+                        </tr>
+                    </thead>
+                    <tbody id="office-ledger-rows"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="pane-leaderboard" class="station-pane">
+            <div class="leaderboard-container">
+                <h3 class="panel-heading">🏆 Weekly Leaderboard 🏆</h3>
+                <p style="text-align: center; font-size: 12px; color: var(--text-muted); font-weight: 900; margin-top: -5px; margin-bottom: 15px;">Resets automatically every 7 days</p>
+                <div id="leaderboard-rows-wrapper"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="navigation-footer">
+        <button id="nav-link-register" class="nav-btn active" onclick="GameCoreEngine.changeActiveStation('register')">1. REGISTER</button>
+        <button id="nav-link-counter" class="nav-btn" onclick="GameCoreEngine.changeActiveStation('counter')">2. WORKBENCH</button>
+        <button id="nav-link-office" class="nav-btn" onclick="GameCoreEngine.changeActiveStation('office')">3. STOCK OFFICE</button>
+        <button id="nav-link-leaderboard" class="nav-btn" onclick="GameCoreEngine.changeActiveStation('leaderboard')">🏆 LEADERBOARD</button>
+    </div>
+
+    <div id="menu-splash-screen">
+        <h1 style="font-family:'Fredoka One', cursive; font-size: 65px; color: #2b2d42; text-shadow: 4px 4px 0px #ff7096; text-align: center; margin-bottom: 5px;">SUNDAE ENTERPRISE</h1>
+        <p style="font-weight: 900; color: #6d6a75; font-size: 16px; margin-bottom: 10px;">Claim your spot on the Weekly Leaderboard!</p>
+        
+        <input type="text" id="username-input" class="username-input-field" placeholder="Enter Username..." maxlength="14">
+        
+        <button class="btn-control serve" style="font-size:22px; padding:18px 45px; flex:none; max-width: 400px;" onclick="GameCoreEngine.bootupEngine()">CLOCK IN FOR WORK 🕒</button>
+    </div>
+
+</div>
+
+<script>
+const SoundEffectsModule = {
+    audioContextInstance: null,
+    initContext() { this.audioContextInstance = new (window.AudioContext || window.webkitAudioContext)(); },
+    emitTone(frequencyValue, waveTypePattern, activeDuration, startingVolume) {
+        if (!this.audioContextInstance) this.initContext();
+        let oscNode = this.audioContextInstance.createOscillator();
+        let volumeGainNode = this.audioContextInstance.createGain();
+        oscNode.type = waveTypePattern;
+        oscNode.frequency.setValueAtTime(frequencyValue, this.audioContextInstance.currentTime);
+        volumeGainNode.gain.setValueAtTime(startingVolume, this.audioContextInstance.currentTime);
+        volumeGainNode.gain.exponentialRampToValueAtTime(0.00001, this.audioContextInstance.currentTime + activeDuration);
+        oscNode.connect(volumeGainNode); volumeGainNode.connect(this.audioContextInstance.destination);
+        oscNode.start(); oscNode.stop(this.audioContextInstance.currentTime + activeDuration);
+    },
+    click() { this.emitTone(600, 'triangle', 0.05, 0.12); },
+    bell() {
+        this.emitTone(987.77, 'sine', 0.08, 0.15);
+        setTimeout(() => this.emitTone(1318.51, 'sine', 0.35, 0.12), 70);
+    },
+    success() {
+        this.emitTone(523.25, 'sine', 0.08, 0.15);
+        setTimeout(() => this.emitTone(659.25, 'sine', 0.08, 0.15), 60);
+        setTimeout(() => this.emitTone(783.99, 'sine', 0.08, 0.15), 120);
+        setTimeout(() => this.emitTone(1046.50, 'sine', 0.25, 0.12), 180);
+    },
+    error() { this.emitTone(140, 'sawtooth', 0.3, 0.2); }
+};
+
+const IngredientDatabase = {
+    vessels: [
+        { id: 'waffle_cone', name: 'Waffle Cone', count: 12, category: 'vessels', styleClass: 'sundae-art-vessel-cone' },
+        { id: 'plastic_cup', name: 'Plastic Cup', count: 12, category: 'vessels', styleClass: 'sundae-art-vessel-cup' }
+    ],
+    scoops: [
+        { id: 'strawberry', name: 'Strawberry', count: 25, category: 'scoops', color: '#ff85a1' },
+        { id: 'chocolate', name: 'Chocolate', count: 25, category: 'scoops', color: '#5c3d2e' },
+        { id: 'vanilla', name: 'Vanilla Cream', count: 25, category: 'scoops', color: '#fff0f5' },
+        { id: 'mint', name: 'Mint Fudge Chip', count: 25, category: 'scoops', color: '#9bf6ff' }
+    ],
+    toppings: [
+        { id: 'cherry', name: 'Sweet Cherry', count: 15, category: 'toppings', type: 'cherry' },
+        { id: 'sprinkles', name: 'Fun Sprinkles', count: 15, category: 'toppings', type: 'sprinkles' },
+        { id: 'fudge', name: 'Sticky Fudge', count: 15, category: 'toppings', type: 'fudge' }
+    ]
+};
+
+const GameCoreEngine = {
+    activeStationID: 'register',
+    isRestaurantOpen: true,
+    currentUsername: "Chef",
+    metrics: { score: 0, cash: 150, sundaesMade: 0 },
+    lobbyCustomers: [], activeTickets: [],
+    currentPlatterMix: { vessel: null, scoops: [], toppings: [] },
+
+    bootupEngine() {
+        SoundEffectsModule.initContext();
+        
+        let enteredName = document.getElementById('username-input').value.trim();
+        if(enteredName === "") enteredName = "Anonymous Chef";
+        this.currentUsername = enteredName;
+        document.getElementById('hud-user-profile').innerText = this.currentUsername;
+
+        document.getElementById('menu-splash-screen').style.display = 'none';
+        
+        this.checkAndApplyWeeklyReset();
+        this.regenerateInteractiveRackShelves();
+        this.generateNewLobbyCustomer();
+        this.refreshLeaderboardDataStorage();
+        
+        setInterval(() => {
+            if (this.isRestaurantOpen && this.lobbyCustomers.length < 3) {
+                this.generateNewLobbyCustomer();
+            }
+        }, 15000);
+    },
+
+    checkAndApplyWeeklyReset() {
+        const now = Date.now();
+        const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
+        let lastReset = localStorage.getItem('sundae_last_reset');
+
+        if (!lastReset) {
+            localStorage.setItem('sundae_last_reset', now.toString());
+        } else if (now - parseInt(lastReset) >= oneWeekMs) {
+            localStorage.setItem('sundae_leaderboard', JSON.stringify({}));
+            localStorage.setItem('sundae_last_reset', now.toString());
+            this.pushUINotificationToast("🏆 New week started! Leaderboard reset.", true);
+        }
+    },
+
+    toggleRestaurantOpenStatus() {
+        this.isRestaurantOpen = !this.isRestaurantOpen;
+        SoundEffectsModule.bell();
+
+        const signNode = document.getElementById('shop-door-sign');
+        const textNode = document.getElementById('sign-text-render');
+        const subNode = document.getElementById('sign-sub-render');
+        const overlayNode = document.getElementById('closed-lobby-overlay');
+
+        if (this.isRestaurantOpen) {
+            signNode.className = "interactive-door-sign sign-open";
+            textNode.innerText = "OPEN";
+            subNode.innerText = "Click to Close";
+            overlayNode.style.display = "none";
+            this.pushUINotificationToast("We are open for business!", true);
+            if (this.lobbyCustomers.length === 0) this.generateNewLobbyCustomer();
+        } else {
+            signNode.className = "interactive-door-sign sign-closed";
+            textNode.innerText = "CLOSED";
+            subNode.innerText = "Click to Open";
+            overlayNode.style.display = "flex";
+            this.pushUINotificationToast("Kitchen closed to new walk-ins.", false);
+        }
+    },
+
+    changeActiveStation(targetID) {
+        SoundEffectsModule.click(); this.activeStationID = targetID;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.station-pane').forEach(p => p.classList.remove('active'));
+        document.getElementById(`nav-link-${targetID}`).classList.add('active');
+        document.getElementById(`pane-${targetID}`).classList.add('active');
+
+        if (targetID === 'counter') { this.refreshWorkbenchTicketRailUI(); this.updatePlatterGraphicsEngine(); }
+        if (targetID === 'office') this.refreshOfficeLedgerUI();
+        if (targetID === 'leaderboard') this.refreshLeaderboardDataStorage();
+    },
+
+    generateNewLobbyCustomer() {
+        const vOpts = IngredientDatabase.vessels;
+        const sOpts = IngredientDatabase.scoops;
+        const tOpts = IngredientDatabase.toppings;
+        const customerRecord = {
+            id: Math.random().toString(36).substr(2, 4).toUpperCase(),
+            orderRequest: {
+                vessel: vOpts[Math.floor(Math.random() * vOpts.length)],
+                scoop: sOpts[Math.floor(Math.random() * sOpts.length)],
+                topping: tOpts[Math.floor(Math.random() * tOpts.length)]
+            }
+        };
+        this.lobbyCustomers.push(customerRecord); SoundEffectsModule.bell(); this.refreshLobbyLineUI();
+    },
+
+    refreshLobbyLineUI() {
+        const container = document.getElementById('lobby-queue-container'); container.innerHTML = '';
+        if (this.lobbyCustomers.length === 0) {
+            container.innerHTML = `<p style="text-align:center; font-weight:900; color:var(--text-muted); padding:40px 0;">Lobby counter empty right now.</p>`;
+            return;
+        }
+        this.lobbyCustomers.forEach(customer => {
+            const card = document.createElement('div'); card.className = 'customer-row-card';
+            card.innerHTML = `<div class="customer-info-text">Guest #${customer.id}</div><button class="btn-action-primary" onclick="GameCoreEngine.checkoutLobbyCustomer('${customer.id}')">Take Ticket 📋</button>`;
+            container.appendChild(card);
+        });
+    },
+
+    checkoutLobbyCustomer(id) {
+        if (this.activeTickets.length >= 3) { this.pushUINotificationToast("Ticket workbench rail full!", false); return; }
+        const match = this.lobbyCustomers.find(c => c.id === id);
+        this.lobbyCustomers = this.lobbyCustomers.filter(c => c.id !== id);
+        this.activeTickets.push({ id: match.id, recipe: match.orderRequest });
+        SoundEffectsModule.success(); this.pushUINotificationToast(`Ticket printed for Order #${match.id}!`, true);
+        this.refreshLobbyLineUI();
+    },
+
+    refreshWorkbenchTicketRailUI() {
+        const rail = document.getElementById('active-ticket-rail'); rail.innerHTML = '';
+        if (this.activeTickets.length === 0) {
+            rail.innerHTML = `<p style="font-weight:900; color:var(--text-muted); margin:auto; text-align:center;">No active dessert orders pending compilation.</p>`; return;
+        }
+        this.activeTickets.forEach(ticket => {
+            const item = document.createElement('div'); item.className = 'order-ticket-item';
+            item.innerHTML = `<div class="ticket-header">ORDER #${ticket.id}</div><div class="ticket-line"><span>Base:</span><span>${ticket.recipe.vessel.name}</span></div><div class="ticket-line"><span>Scoop:</span><span>${ticket.recipe.scoop.name}</span></div><div class="ticket-line"><span>Topping:</span><span>${ticket.recipe.topping.name}</span></div>`;
+            rail.appendChild(item);
+        });
+    },
+
+    regenerateInteractiveRackShelves() {
+        const buildShelf = (arr, elementId) => {
+            const shelfNode = document.getElementById(elementId); shelfNode.innerHTML = '';
+            arr.forEach(item => {
+                const button = document.createElement('button'); button.className = 'btn-ingredient-node';
+                button.onclick = () => this.addItemToPlatter(item);
+                button.innerHTML = `<div>${item.name}</div><span class="stock-badge">Stock: ${item.count}</span>`;
+                shelfNode.appendChild(button);
+            });
+        };
+        buildShelf(IngredientDatabase.vessels, 'shelf-bases');
+        buildShelf(IngredientDatabase.scoops, 'shelf-flavors');
+        buildShelf(IngredientDatabase.toppings, 'shelf-toppings');
+    },
+
+    addItemToPlatter(item) {
+        if (item.count <= 0) { this.pushUINotificationToast(`Out of stock! Purchase via Office.`, false); return; }
+        SoundEffectsModule.click();
+        if (item.category === 'vessels') this.currentPlatterMix.vessel = item;
+        else if (item.category === 'scoops') { if (this.currentPlatterMix.scoops.length < 3) this.currentPlatterMix.scoops.push(item); }
+        else if (item.category === 'toppings') { if (this.currentPlatterMix.toppings.length < 3) this.currentPlatterMix.toppings.push(item); }
+        this.updatePlatterGraphicsEngine();
+    },
+
+    updatePlatterGraphicsEngine() {
+        const stacker = document.getElementById('canvas-stacker-node');
+        stacker.innerHTML = ''; 
+        let mix = this.currentPlatterMix;
+
+        if (mix.vessel) {
+            const vDiv = document.createElement('div');
+            vDiv.className = mix.vessel.styleClass;
+            stacker.appendChild(vDiv);
+        }
+
+        mix.scoops.forEach((scoop) => {
+            const sDiv = document.createElement('div');
+            sDiv.className = 'sundae-art-scoop';
+            sDiv.style.backgroundColor = scoop.color;
+
+            mix.toppings.forEach(top => {
+                const tDiv = document.createElement('div');
+                tDiv.className = `sundae-art-topping-${top.type}`;
+                sDiv.appendChild(tDiv);
+            });
+
+            stacker.appendChild(sDiv);
+        });
+    },
+
+    wipePlatter() {
+        SoundEffectsModule.click(); this.currentPlatterMix = { vessel: null, scoops: [], toppings: [] };
+        this.updatePlatterGraphicsEngine();
+    },
+
+    triggerFunJuiceExplosion() {
+        const dish = document.getElementById('visual-dish');
+        const colors = ['#ff7096', '#f4a261', '#4c9a2a', '#adf0ff', '#ffbe0b'];
+        for (let i = 0; i < 25; i++) {
+            const p = document.createElement('div');
+            p.className = 'confetti-particle';
+            p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            p.style.left = `${30 + Math.random() * 40}%`;
+            p.style.setProperty('--x-tweak', `${(Math.random() - 0.5) * 200}px`);
+            dish.appendChild(p);
+            setTimeout(() => p.remove(), 1200);
+        }
+    },
+
+    submitFinishedOrder() {
+        if (this.activeTickets.length === 0) return;
+        const activeOrder = this.activeTickets[0];
+        const req = activeOrder.recipe; const current = this.currentPlatterMix;
+
+        let baseMatch = current.vessel && current.vessel.id === req.vessel.id;
+        let scoopMatch = current.scoops.length > 0 && current.scoops[0].id === req.scoop.id;
+        let toppingMatch = current.toppings.length > 0 && current.toppings[0].id === req.topping.id;
+
+        if (baseMatch && scoopMatch && toppingMatch) {
+            current.vessel.count--; current.scoops[0].count--; current.toppings[0].count--;
+            this.metrics.cash += 45; this.metrics.score += 150; this.metrics.sundaesMade += 1;
+            this.activeTickets.shift();
+            this.triggerFunJuiceExplosion();
+            this.wipePlatter(); SoundEffectsModule.success(); this.pushUINotificationToast(`Delighted Customer served! +$45`, true);
+            this.saveScoreToLocalStorage();
+            this.updateGlobalMetricsHUD(); this.refreshWorkbenchTicketRailUI(); this.regenerateInteractiveRackShelves();
+        } else {
+            SoundEffectsModule.error(); this.pushUINotificationToast("Sundae recipe compilation mismatch!", false);
+        }
+    },
+
+    saveScoreToLocalStorage() {
+        let board = localStorage.getItem('sundae_leaderboard');
+        board = board ? JSON.parse(board) : {};
+        
+        if(!board[this.currentUsername] || board[this.currentUsername] < this.metrics.sundaesMade) {
+            board[this.currentUsername] = this.metrics.sundaesMade;
+            localStorage.setItem('sundae_leaderboard', JSON.stringify(board));
+        }
+    },
+
+    refreshLeaderboardDataStorage() {
+        const container = document.getElementById('leaderboard-rows-wrapper');
+        container.innerHTML = '';
+        
+        let board = localStorage.getItem('sundae_leaderboard');
+        board = board ? JSON.parse(board) : {"IceCreamKing": 12, "ScoopMaster": 5, "SundaeNovice": 1};
+        
+        let sortedScores = Object.keys(board).map(user => {
+            return { username: user, total: board[user] };
+        }).sort((a, b) => b.total - a.total);
+
+        if (sortedScores.length === 0) {
+            container.innerHTML = `<p style="text-align:center; font-weight:900; color:var(--text-muted); padding:30px 0;">No submissions yet this week. Be the first!</p>`;
+            return;
+        }
+
+        sortedScores.forEach((row, index) => {
+            const rowDiv = document.createElement('div');
+            let rankClass = `rank-${index + 1}`;
+            if(row.username === this.currentUsername) rankClass += ' rank-current';
+            
+            rowDiv.className = `leaderboard-row ${rankClass}`;
+            rowDiv.innerHTML = `
+                <div class="rank-badge">#${index + 1}</div>
+                <div class="player-name">${row.username} ${row.username === this.currentUsername ? '🌟 (You)' : ''}</div>
+                <div class="player-score">${row.total} Made</div>
+            `;
+            container.appendChild(rowDiv);
+        });
+    },
+
+    refreshOfficeLedgerUI() {
+        const tbody = document.getElementById('office-ledger-rows'); tbody.innerHTML = '';
+        const appendRow = (item, typeKey, packSize, price) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `<td><strong>${item.name}</strong></td><td><span>${item.count} units</span></td><td>+${packSize} Bundle</td><td style="color:var(--success-color)">$${price}</td><td><button class="btn-action-primary" style="background:var(--primary-accent); box-shadow:0 5px 0 #bc4b31; text-align:center;" onclick="GameCoreEngine.buyInventoryRestock('${typeKey}','${item.id}',${packSize},${price})">Order Batch</button></td>`;
+            tbody.appendChild(row);
+        };
+        IngredientDatabase.vessels.forEach(v => appendRow(v, 'vessels', 10, 25));
+        IngredientDatabase.scoops.forEach(s => appendRow(s, 'scoops', 15, 35));
+        IngredientDatabase.toppings.forEach(t => appendRow(t, 'toppings', 12, 20));
+    },
+
+    buyInventoryRestock(typeKey, id, packSize, cost) {
+        if (this.metrics.cash >= cost) {
+            this.metrics.cash -= cost;
+            let targetItem = IngredientDatabase[typeKey].find(i => i.id === id); targetItem.count += packSize;
+            SoundEffectsModule.success(); this.updateGlobalMetricsHUD(); this.refreshOfficeLedgerUI(); this.regenerateInteractiveRackShelves();
+        } else {
+            SoundEffectsModule.error(); this.pushUINotificationToast("Insufficient liquidity funds!", false);
+        }
+    },
+
+    updateGlobalMetricsHUD() {
+        document.getElementById('hud-cash').innerText = `$${this.metrics.cash}`;
+        document.getElementById('hud-score').innerText = this.metrics.score;
+        document.getElementById('hud-sundaes').innerText = this.metrics.sundaesMade;
+    },
+
+    pushUINotificationToast(msg, isSuccess) {
+        const banner = document.getElementById('toast-banner'); banner.innerText = msg;
+        banner.style.borderColor = isSuccess ? 'var(--success-color)' : 'var(--danger-color)';
+        banner.classList.add('visible'); setTimeout(() => banner.classList.remove('visible'), 2500);
+    }
+};
+</script>
+</body>
+</html>
+
